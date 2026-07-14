@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rotina das Crianças</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .app-container {
+            background-color: white;
+            width: 100%;
+            max-width: 400px;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        h2 { text-align: center; color: #333; }
+        .input-group { display: flex; gap: 10px; margin-bottom: 20px; }
+        input[type="text"] {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 16px;
+        }
+        button.add-btn {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        ul { list-style-type: none; padding: 0; margin: 0; }
+        li {
+            background-color: #f9f9f9;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 5px solid #28a745;
+        }
+        .loading {
+            text-align: center;
+            color: #666;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <h2>Rotina Diária</h2>
+        
+        <div class="input-group">
+            <input type="text" id="novaTarefa" placeholder="Ex: Fazer dever de casa">
+            <button class="add-btn" id="btnAdicionar" onclick="adicionarTarefa()">Adicionar</button>
+        </div>
+
+        <ul id="listaTarefas">
+            <li class="loading">Carregando tarefas da planilha...</li>
+        </ul>
+    </div>
+
+    <script>
+        // O seu link exclusivo do Google Apps Script
+        const URL_API = "https://script.google.com/macros/s/AKfycbwh8CeGtizE-1PBsjo0nCOUToxp7jRdm1MxYAnPocWq00pDs2hYAUTwqRtUcmA0CEdc/exec";
+
+        // Função para buscar os dados da planilha assim que o app abre
+        function carregarTarefas() {
+            let ul = document.getElementById("listaTarefas");
+            ul.innerHTML = '<li class="loading">Sincronizando com a nuvem...</li>';
+
+            fetch(URL_API + "?acao=ler")
+                .then(resposta => resposta.json())
+                .then(dados => {
+                    ul.innerHTML = ""; // Limpa a mensagem de carregando
+                    
+                    if(dados.length === 0) {
+                        ul.innerHTML = '<li class="loading">Nenhuma tarefa encontrada.</li>';
+                        return;
+                    }
+
+                    // Para cada linha da planilha, cria um item na tela
+                    dados.forEach(linha => {
+                        let nomeDaTarefa = linha[0]; // Pega a coluna A
+                        
+                        let li = document.createElement("li");
+                        li.innerHTML = `<span>${nomeDaTarefa}</span>`;
+                        ul.appendChild(li);
+                    });
+                })
+                .catch(erro => {
+                    ul.innerHTML = '<li class="loading" style="color:red;">Erro ao conectar. Tente novamente.</li>';
+                });
+        }
+
+        // Função para enviar uma nova tarefa para a planilha
+        function adicionarTarefa() {
+            let input = document.getElementById("novaTarefa");
+            let botao = document.getElementById("btnAdicionar");
+            let texto = input.value;
+
+            if(texto !== "") {
+                // Muda o visual do botão para mostrar que está salvando
+                botao.innerHTML = "Salvando...";
+                botao.disabled = true;
+                input.disabled = true;
+
+                // Envia para a nuvem
+                fetch(URL_API + "?acao=adicionar&tarefa=" + encodeURIComponent(texto))
+                    .then(resposta => resposta.text())
+                    .then(resultado => {
+                        input.value = ""; // Limpa o campo
+                        botao.innerHTML = "Adicionar";
+                        botao.disabled = false;
+                        input.disabled = false;
+                        
+                        // Atualiza a lista na tela logo após salvar
+                        carregarTarefas();
+                    });
+            } else {
+                alert("Digite uma tarefa primeiro!");
+            }
+        }
+
+        // Faz o aplicativo carregar as tarefas automaticamente quando a página é aberta
+        window.onload = carregarTarefas;
+    </script>
+
+</body>
+</html>

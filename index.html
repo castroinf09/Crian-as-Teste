@@ -3,80 +3,139 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Rotina das Crianças</title>
+    <title>Rotina Diária</title>
     <style>
+        /* Estilo Geral e Fundo */
         body {
-            font-family: Arial, sans-serif;
-            background-color: #f0f2f5;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: #e9ecef; /* Cinza bem claro e moderno */
             margin: 0;
             padding: 20px;
             display: flex;
             justify-content: center;
         }
+
+        /* O "Celular" virtual na tela */
         .app-container {
-            background-color: white;
+            background-color: #f8f9fa;
             width: 100%;
             max-width: 400px;
             padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15); /* Sombra elegante */
+        }
+
+        /* Cabeçalho */
+        h2 { 
+            text-align: center; 
+            color: #2c3e50; 
+            margin-top: 0;
+            margin-bottom: 25px;
+            font-size: 24px;
+        }
+
+        /* Área de Inserção */
+        .input-group { 
+            display: flex; 
+            flex-direction: column; /* Coloca um item embaixo do outro */
+            gap: 10px; 
+            margin-bottom: 25px; 
+            background: white;
+            padding: 15px;
             border-radius: 12px;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
         }
-        h2 { text-align: center; color: #333; }
-        .input-group { display: flex; gap: 10px; margin-bottom: 20px; }
-        input[type="text"] {
-            flex: 1;
+
+        select, input[type="text"] {
+            width: 100%;
             padding: 12px;
-            border: 1px solid #ccc;
-            border-radius: 6px;
+            border: 1px solid #ced4da;
+            border-radius: 8px;
             font-size: 16px;
+            box-sizing: border-box; /* Garante que não vaze da tela */
         }
+
         button.add-btn {
-            background-color: #007bff;
+            background-color: #0d6efd; /* Azul moderno */
             color: white;
             border: none;
-            padding: 12px 20px;
-            border-radius: 6px;
+            padding: 14px;
+            border-radius: 8px;
             font-size: 16px;
+            font-weight: bold;
             cursor: pointer;
+            transition: background-color 0.2s;
         }
+        button.add-btn:hover { background-color: #0b5ed7; }
+        button.add-btn:disabled { background-color: #a5c8fd; cursor: not-allowed; }
+
+        /* Lista de Tarefas (Cards) */
         ul { list-style-type: none; padding: 0; margin: 0; }
+        
         li {
-            background-color: #f9f9f9;
-            padding: 15px;
-            margin-bottom: 10px;
-            border-radius: 6px;
+            background-color: white;
+            padding: 16px;
+            margin-bottom: 12px;
+            border-radius: 12px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            border-left: 5px solid #28a745;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            border-left: 6px solid #198754; /* Linha verde de destaque */
         }
+
+        .texto-tarefa {
+            font-size: 16px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        /* Botão de Concluir (Apenas visual por enquanto) */
+        button.done-btn {
+            background-color: #dc3545; /* Vermelho suave */
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
         .loading {
             text-align: center;
-            color: #666;
+            color: #6c757d;
             font-style: italic;
+            background: transparent;
+            box-shadow: none;
+            border: none;
+            justify-content: center;
         }
     </style>
 </head>
 <body>
 
     <div class="app-container">
-        <h2>Rotina Diária</h2>
+        <h2>🗓️ Rotina da Casa</h2>
         
         <div class="input-group">
-            <input type="text" id="novaTarefa" placeholder="Ex: Fazer dever de casa">
-            <button class="add-btn" id="btnAdicionar" onclick="adicionarTarefa()">Adicionar</button>
+            <select id="responsavel">
+                <option value="Todos">Para todos</option>
+                <option value="Filho 1">Filho 1</option>
+                <option value="Filho 2">Filho 2</option>
+            </select>
+            <input type="text" id="novaTarefa" placeholder="Descreva a atividade...">
+            <button class="add-btn" id="btnAdicionar" onclick="adicionarTarefa()">Adicionar Tarefa</button>
         </div>
 
         <ul id="listaTarefas">
-            <li class="loading">Carregando tarefas da planilha...</li>
+            <li class="loading">Atualizando rotina...</li>
         </ul>
     </div>
 
     <script>
-        // O seu link exclusivo do Google Apps Script
+        // O seu link do Google Apps Script
         const URL_API = "https://script.google.com/macros/s/AKfycbwh8CeGtizE-1PBsjo0nCOUToxp7jRdm1MxYAnPocWq00pDs2hYAUTwqRtUcmA0CEdc/exec";
 
-        // Função para buscar os dados da planilha assim que o app abre
         function carregarTarefas() {
             let ul = document.getElementById("listaTarefas");
             ul.innerHTML = '<li class="loading">Sincronizando com a nuvem...</li>';
@@ -84,57 +143,62 @@
             fetch(URL_API + "?acao=ler")
                 .then(resposta => resposta.json())
                 .then(dados => {
-                    ul.innerHTML = ""; // Limpa a mensagem de carregando
+                    ul.innerHTML = ""; 
                     
                     if(dados.length === 0) {
-                        ul.innerHTML = '<li class="loading">Nenhuma tarefa encontrada.</li>';
+                        ul.innerHTML = '<li class="loading">Nenhuma tarefa pendente! 🎉</li>';
                         return;
                     }
 
-                    // Para cada linha da planilha, cria um item na tela
                     dados.forEach(linha => {
-                        let nomeDaTarefa = linha[0]; // Pega a coluna A
+                        let nomeDaTarefa = linha[0]; 
                         
                         let li = document.createElement("li");
-                        li.innerHTML = `<span>${nomeDaTarefa}</span>`;
+                        // O novo design de cada item da lista (Card)
+                        li.innerHTML = `
+                            <span class="texto-tarefa">${nomeDaTarefa}</span>
+                            <button class="done-btn" onclick="alert('Logo programaremos o botão de deletar!')">Ok</button>
+                        `;
                         ul.appendChild(li);
                     });
                 })
                 .catch(erro => {
-                    ul.innerHTML = '<li class="loading" style="color:red;">Erro ao conectar. Tente novamente.</li>';
+                    ul.innerHTML = '<li class="loading" style="color:red;">Erro de conexão.</li>';
                 });
         }
 
-        // Função para enviar uma nova tarefa para a planilha
         function adicionarTarefa() {
             let input = document.getElementById("novaTarefa");
+            let seletor = document.getElementById("responsavel");
             let botao = document.getElementById("btnAdicionar");
+            
             let texto = input.value;
+            let quem = seletor.value;
 
             if(texto !== "") {
-                // Muda o visual do botão para mostrar que está salvando
                 botao.innerHTML = "Salvando...";
                 botao.disabled = true;
                 input.disabled = true;
 
-                // Envia para a nuvem
-                fetch(URL_API + "?acao=adicionar&tarefa=" + encodeURIComponent(texto))
+                // Truque: Junta o nome do filho com a tarefa antes de enviar para a planilha atual
+                let tarefaFormatada = "[" + quem + "] " + texto;
+
+                fetch(URL_API + "?acao=adicionar&tarefa=" + encodeURIComponent(tarefaFormatada))
                     .then(resposta => resposta.text())
                     .then(resultado => {
-                        input.value = ""; // Limpa o campo
-                        botao.innerHTML = "Adicionar";
+                        input.value = ""; 
+                        seletor.value = "Todos"; // Reseta o seletor
+                        botao.innerHTML = "Adicionar Tarefa";
                         botao.disabled = false;
                         input.disabled = false;
                         
-                        // Atualiza a lista na tela logo após salvar
                         carregarTarefas();
                     });
             } else {
-                alert("Digite uma tarefa primeiro!");
+                alert("Descreva a atividade primeiro!");
             }
         }
 
-        // Faz o aplicativo carregar as tarefas automaticamente quando a página é aberta
         window.onload = carregarTarefas;
     </script>
 
